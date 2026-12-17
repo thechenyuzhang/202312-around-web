@@ -1,14 +1,21 @@
-# Around Web · Search a photo and video feed
+# Around Web · Keeping a media feed in sync
 
-Around Web is a React client for a media feed. A user can register, sign in and browse the same search results as an image gallery or a list of videos. The interesting part is keeping the search, the gallery and the server’s post identifiers in sync.
+Search for `tea` and immediately search for `C++ & tea #1`. If the first request finishes last, which photos should you see?
 
-## Follow a search
+In this React client, **Images** and **Videos** are two views of one result set. Here is a manual check to try with a development server that can delay its response.
 
-Try the term `C++ & tea #1`. With **Keyword** selected, the server should receive one `keywords` value containing the full phrase. The plus signs belong to the query, the ampersand is part of the phrase and the hash is not a URL fragment. **User** sends a single `user` parameter instead. **All** clears the filter.
+| Action | Expected behavior | Where to look |
+| --- | --- | --- |
+| Start a slow search for `tea` | A request starts for that filter. | [SearchBar](src/components/SearchBar.js) |
+| Submit `C++ & tea #1` in **Keyword** mode | The new request carries one complete value, including the literal `+`, `&` and `#`. | [Query encoding](src/posts.js) |
+| Let the old response arrive and switch tabs | Both tabs still show matches for the second search. | [Request cancellation in Home](src/components/Home.js) |
 
-[SearchBar](src/components/SearchBar.js) selects the mode. The [request helpers](src/posts.js) encode the filter and preserve each image’s `postId`. [Home](src/components/Home.js) cancels a previous search when the filter changes. A successful deletion updates the source list so switching tabs cannot restore the removed card. Images without an identifier have deletion disabled.
+The trick is to cancel the earlier request **and** check its signal before updating state. The same shared list keeps deletion consistent across tabs. A successful delete removes the post by `postId`. Images with no ID have the delete action disabled.
 
-## Run with a development backend
+**User** sends a single `user` value. **All** removes the filter.
+
+<details>
+<summary>Connect a development backend and run the request tests</summary>
 
 This repository contains the client only. Configure a compatible local API before signing in. The example uses a shell environment variable, with no trailing slash on the URL.
 
@@ -28,3 +35,5 @@ REACT_APP_API_URL=http://localhost:8080 npm start
 Run `npm test -- --watchAll=false` for the [request and mapping tests](src/App.test.js). They need no live API. Test deletion only with disposable data on your own backend.
 
 The original remote URL remains the fallback in [constants.js](src/constants.js). Its availability is unverified. The prototype stores a token in browser local storage. Use test accounts only. The unfinished upload form is outside the active gallery flow.
+
+</details>
