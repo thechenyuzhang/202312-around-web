@@ -10,7 +10,6 @@ function Login(props) {
   const { handleLoggedIn } = props;
 
   const onFinish = (values) => {
-    console.log("values", values);
     const { username, password } = values;
     const option = {
       method: "POST",
@@ -26,11 +25,10 @@ function Login(props) {
         if (res.status === 200) {
           const { data } = res;
           handleLoggedIn(data);
-          message.success("Login succeed! ");
+          message.success("Signed in.");
         }
       })
-      .catch((err) => {
-        console.log("login failed: ", err.message);
+      .catch(() => {
         message.error("Login failed!");
       });
   };

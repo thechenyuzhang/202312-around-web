@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import PropTypes from "prop-types";
-import { Button, message, Modal } from "antd";
+import { Button, message } from "antd";
 import { DeleteOutlined } from "@ant-design/icons";
 import axios from "axios";
 import { Gallery } from "react-grid-gallery";
 import { BASE_URL, TOKEN_KEY } from "../constants";
+import { deletePath } from "../posts";
 
 const captionStyle = {
   backgroundColor: "rgba(0, 0, 0, 0.6)",
@@ -26,9 +27,7 @@ const wrapperStyle = {
   overflow: "auto",
 };
 
-function PhotoGallery(props) {
-  const [images, setImages] = useState(props.images);
-
+function PhotoGallery({ images, onDelete }) {
   const imageArr = images.map((image) => {
     return {
       ...image,
@@ -41,6 +40,7 @@ function PhotoGallery(props) {
             type="primary"
             icon={<DeleteOutlined />}
             size="small"
+            disabled={!deletePath(image.postId)}
             onClick={() => onDeleteImage(image.postId)}
           >
             Delete Image
@@ -50,38 +50,18 @@ function PhotoGallery(props) {
     };
   });
 
-  const onDeleteImage = (postId) => {
-    if (window.confirm(`Are you sure you want to delete this image?`)) {
-      const newImageArr = images.filter((img) => img.postId !== postId);
-      console.log("delete image ", newImageArr);
-      const opt = {
-        method: "DELETE",
-        url: `${BASE_URL}/post/${postId}`,
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem(TOKEN_KEY)}`,
-        },
-      };
-
-      axios(opt)
-        .then((res) => {
-          console.log("delete result -> ", res);
-          // case1: success
-          if (res.status === 200) {
-            // step1: set state
-            setImages(newImageArr);
-          }
-        })
-        .catch((err) => {
-          // case2: fail
-          message.error("Fetch posts failed!");
-          console.log("fetch posts failed: ", err.message);
-        });
+  const onDeleteImage = async (postId) => {
+    const path = deletePath(postId);
+    if (!path || !window.confirm("Delete this image?")) return;
+    try {
+      await axios.delete(BASE_URL + path, {
+        headers: { Authorization: `Bearer ${localStorage.getItem(TOKEN_KEY)}` },
+      });
+      onDelete(postId);
+    } catch {
+      message.error("Could not delete this image.");
     }
   };
-
-  useEffect(() => {
-    setImages(props.images);
-  }, [props.images]);
 
   return (
     <div style={wrapperStyle}>
@@ -95,15 +75,15 @@ function PhotoGallery(props) {
 }
 
 PhotoGallery.propTypes = {
+  onDelete: PropTypes.func.isRequired,
   images: PropTypes.arrayOf(
     PropTypes.shape({
-      postId: PropTypes.string.isRequired,
+      postId: PropTypes.string,
       user: PropTypes.string.isRequired,
       caption: PropTypes.string.isRequired,
       src: PropTypes.string.isRequired,
-      thumbnail: PropTypes.string.isRequired,
-      thumbnailWidth: PropTypes.number.isRequired,
-      thumbnailHeight: PropTypes.number.isRequired,
+      width: PropTypes.number.isRequired,
+      height: PropTypes.number.isRequired,
     })
   ).isRequired,
 };

@@ -1,70 +1,30 @@
-# Getting Started with Create React App
+# Around Web · Search a photo and video feed
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Around Web is a React client for a media feed. A user can register, sign in and browse the same search results as an image gallery or a list of videos. The interesting part is keeping the search, the gallery and the server’s post identifiers in sync.
 
-## Available Scripts
+## Follow a search
 
-In the project directory, you can run:
+Try the term `C++ & tea #1`. With **Keyword** selected, the server should receive one `keywords` value containing the full phrase. The plus signs belong to the query, the ampersand is part of the phrase and the hash is not a URL fragment. **User** sends a single `user` parameter instead. **All** clears the filter.
 
-### `npm start`
+[SearchBar](src/components/SearchBar.js) selects the mode. The [request helpers](src/posts.js) encode the filter and preserve each image’s `postId`. [Home](src/components/Home.js) cancels a previous search when the filter changes. A successful deletion updates the source list so switching tabs cannot restore the removed card. Images without an identifier have deletion disabled.
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## Run with a development backend
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+This repository contains the client only. Configure a compatible local API before signing in. The example uses a shell environment variable, with no trailing slash on the URL.
 
-### `npm test`
+```sh
+npm ci
+REACT_APP_API_URL=http://localhost:8080 npm start
+```
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+| Endpoint | Client expectation |
+| --- | --- |
+| `POST /signup`, `POST /signin` | A username and password. A successful sign-in returns the session token in the response body. |
+| `GET /search` | An array of posts with `type`, `url`, `message`, `user` and a `postId` for deletion. |
+| `DELETE /post/{postId}` | An authenticated successful response removes that post from the current view. |
 
-### `npm run build`
+## Checks and limits
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+Run `npm test -- --watchAll=false` for the [request and mapping tests](src/App.test.js). They need no live API. Test deletion only with disposable data on your own backend.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+The original remote URL remains the fallback in [constants.js](src/constants.js). Its availability is unverified. The prototype stores a token in browser local storage. Use test accounts only. The unfinished upload form is outside the active gallery flow.

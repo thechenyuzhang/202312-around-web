@@ -33,7 +33,6 @@ function Register(props) {
   const [form] = Form.useForm();
 
   const onFinish = (values) => {
-    console.log("Received values of form: ", values);
     const { username, password } = values;
     const opt = {
       method: "POST",
@@ -47,17 +46,13 @@ function Register(props) {
 
     axios(opt)
       .then((response) => {
-        console.log(response);
-        // case1: registered success
         if (response.status === 200) {
-          message.success("Registration succeed!");
+          message.success("Registration complete.");
           props.history.push("/login");
         }
       })
-      .catch((error) => {
-        console.log("register failed: ", error.message);
+      .catch(() => {
         message.error("Registration failed!");
-        // throw new Error('Signup Failed!')
       });
   };
 

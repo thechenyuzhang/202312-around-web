@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from "react";
-import { Tabs, message, Row, Col, Button } from "antd";
+import { Tabs, message, Row, Col } from "antd";
 import axios from "axios";
 
 import SearchBar from "./SearchBar";
 import { SEARCH_KEY, BASE_URL, TOKEN_KEY } from "../constants";
 import PhotoGallery from "./PhotoGallery";
+import { searchPath, galleryImage } from "../posts";
 
 const { TabPane } = Tabs;
 
-function Home(props) {
+function Home() {
   const [posts, setPost] = useState([]);
   const [activeTab, setActiveTab] = useState("image");
   const [searchOption, setSearchOption] = useState({
@@ -19,79 +20,56 @@ function Home(props) {
   const handleSearch = (option) => setSearchOption(option);
 
   useEffect(() => {
-    fetchPost(searchOption);
+    const controller = new AbortController();
+    axios
+      .get(BASE_URL + searchPath(searchOption), {
+        signal: controller.signal,
+        headers: { Authorization: `Bearer ${localStorage.getItem(TOKEN_KEY)}` },
+      })
+      .then(({ data }) => {
+        if (controller.signal.aborted) return;
+        if (!Array.isArray(data)) {
+          message.error("Unexpected search response.");
+          return;
+        }
+        setPost(data);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) message.error("Could not fetch posts.");
+      });
+    return () => controller.abort();
   }, [searchOption]);
 
-  const fetchPost = (option) => {
-    const { type, keyword } = option;
-    let url = "";
-
-    if (type === SEARCH_KEY.all) {
-      url = `${BASE_URL}/search`;
-    } else if (type === SEARCH_KEY.user) {
-      url = `${BASE_URL}/search?user=${keyword}`;
-    } else {
-      url = `${BASE_URL}/search?keywords=${keyword}`;
-    }
-
-    const opt = {
-      method: "GET",
-      url: url,
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem(TOKEN_KEY)}`,
-      },
-    };
-
-    axios(opt)
-      .then((res) => {
-        if (res.status === 200) {
-          setPost(res.data);
-        }
-      })
-      .catch((err) => {
-        message.error("Fetch posts failed!");
-        console.log("fetch posts failed: ", err.message);
-      });
+  const handleDelete = (id) => {
+    setPost((current) =>
+      current.filter((post) => post.postId == null || String(post.postId) !== id)
+    );
   };
 
   const renderPosts = (type) => {
-    if (!posts || posts.length === 0) {
-      return <div>No data!</div>;
+    const matching = posts.filter((item) => item.type === type);
+    if (matching.length === 0) {
+      return <div>No {type} posts found.</div>;
     }
     if (type === "image") {
-      const imageArr = posts
-        .filter((item) => item.type === "image")
-        .map((image) => {
-          return {
-            src: image.url,
-            user: image.user,
-            caption: image.message,
-            thumbnail: image.url,
-            thumbnailWidth: 300,
-            thumbnailHeight: 200,
-          };
-        });
+      const imageArr = matching.map(galleryImage);
 
-      return <PhotoGallery images={imageArr} />;
+      return <PhotoGallery images={imageArr} onDelete={handleDelete} />;
     } else if (type === "video") {
       return (
         <Row gutter={32}>
-          {posts
-            .filter((post) => post.type === "video")
-            .map((post) => (
-              <Col span={8} key={post.url}>
-                <video src={post.url} controls={true} className="video-block" />
-                <p>
-                  {post.user}: {post.message}
-                </p>
-              </Col>
-            ))}
+          {matching.map((post) => (
+            <Col span={8} key={post.url}>
+              <video src={post.url} controls className="video-block" />
+              <p>
+                {post.user}: {post.message}
+              </p>
+            </Col>
+          ))}
         </Row>
       );
     }
   };
-
-  const operations = <Button>Upload</Button>;
 
   return (
     <div className="home">
@@ -101,7 +79,6 @@ function Home(props) {
           onChange={(key) => setActiveTab(key)}
           defaultActiveKey="image"
           activeKey={activeTab}
-          tabBarExtraContent={operations}
         >
           <TabPane tab="Images" key="image">
             {renderPosts("image")}

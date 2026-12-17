@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Route, Switch, Redirect } from "react-router";
+import React from "react";
+import { Route, Switch, Redirect } from "react-router-dom";
 
 import Login from "./Login";
 import Register from "./Register";
@@ -7,8 +7,6 @@ import Home from "./Home";
 
 function Main(props) {
   const { isLoggedIn, handleLoggedIn } = props;
-
-  // auth gating
 
   const showLogin = () => {
     return isLoggedIn ? (

@@ -19,8 +19,8 @@ function SearchBar(props) {
   };
 
   const handleSearch = (value) => {
-    if (searchType !== SEARCH_KEY.all && value === "") {
-      setError("Please input your search keyword!");
+    if (searchType !== SEARCH_KEY.all && !value.trim()) {
+      setError("Enter a search term.");
       return;
     }
     setError("");
